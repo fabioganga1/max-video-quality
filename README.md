@@ -146,6 +146,25 @@ apareça e só então lhe toca.
 **Regra de base:** não conseguir subir a qualidade é aceitável; estragar a reprodução
 nunca é. Perante qualquer dúvida, o script não age.
 
+### Em páginas sem vídeo não se toca em nada
+
+Cinco dos hooks substituem funções nativas do browser (`JSON.parse`, `fetch`,
+`XMLHttpRequest.prototype.open`, `Response.prototype.json` e
+`DOMParser.prototype.parseFromString`). Qualquer página consegue ver isso com um
+`Function.prototype.toString` — e há componentes de terceiros, como os widgets de
+verificação de "não sou um robô", que inspecionam o ambiente onde correm e deixam de
+funcionar quando o encontram alterado: ou ficam a carregar para sempre, ou acusam o
+utilizador de ser automatizado.
+
+Como o script corre em **todos os frames**, isso acontecia também dentro deles, onde
+nunca houve vídeo nenhum para melhorar — o custo todo e proveito nenhum.
+
+Por isso esses hooks esperam por um **sinal de vídeo**: um `<video>` ou `<audio>` no
+documento, um `<script>` de leitor a ser carregado, ou um `loadstart` num elemento de
+media. Sem sinal, nenhuma API nativa é tocada e a página fica exactamente como estaria
+sem o script instalado. Os sinais são generosos de propósito: um falso positivo não faz
+mal nenhum, um falso negativo faria.
+
 ### Rede de segurança
 
 Se o script mexeu numa página e, apesar disso, um vídeo ficou preso a tentar arrancar, o

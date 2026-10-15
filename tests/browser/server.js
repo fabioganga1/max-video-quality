@@ -51,7 +51,10 @@ const ficheiros = {
 	"/mvq.js": path.join(RAIZ, "max-video-quality.user.js"),
 	"/hls.min.js": HLS,
 	"/player.js": path.join(AQUI, "player.js"),
-	"/": path.join(AQUI, "index.html")
+	"/medir.js": path.join(AQUI, "medir.js"),
+	"/": path.join(AQUI, "index.html"),
+	"/inercia": path.join(AQUI, "inercia.html"),
+	"/inercia-frame": path.join(AQUI, "inercia-frame.html")
 };
 
 http.createServer((req, res) => {
@@ -65,4 +68,4 @@ http.createServer((req, res) => {
 		res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "text/plain" });
 		res.end(b);
 	});
-}).listen(8787, () => console.log("abrir http://localhost:8787"));
+}).listen(8787, () => console.log("abrir http://localhost:8787  (e /inercia)"));

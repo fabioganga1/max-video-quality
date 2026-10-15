@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          Max Video Quality
 // @namespace     https://github.com/fabioganga1
-// @version       2.8.0
+// @version       2.9.0
 // @icon          data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%96%B6%EF%B8%8F%3C/text%3E%3C/svg%3E
 // @description   Força automaticamente a melhor qualidade disponível em vídeos na web
 // @author        fabioganga1
@@ -213,6 +213,79 @@
 			try { Array.prototype.push.apply(out, sr.querySelectorAll("video")); } catch (e) {}
 		}
 		return out;
+	}
+
+	// --- SINAL DE VIDEO (os hooks invasivos esperam por ele) --------------
+	// Substituir JSON.parse, fetch, XMLHttpRequest.prototype.open,
+	// Response.prototype.json ou DOMParser.prototype.parseFromString e visivel
+	// a olho nu para qualquer pagina: basta Function.prototype.toString para
+	// ver que ja nao sao nativas. Ha componentes de terceiros que inspecionam
+	// o ambiente onde correm e, encontrando-o alterado, deixam pura e
+	// simplesmente de funcionar — ou acusam o utilizador de ser um robo.
+	//
+	// Como o script corre em TODOS os frames, isso acontecia tambem dentro
+	// deles, onde nunca houve video nenhum para melhorar: o custo todo e
+	// proveito nenhum. Por isso nada disso e instalado a cabeca. Espera-se por
+	// um sinal de que ha mesmo video neste documento; sem sinal, nenhuma API
+	// nativa e tocada e a pagina fica exactamente como estaria sem o script.
+	//
+	// Um falso positivo aqui nao faz mal nenhum (volta-se ao comportamento de
+	// sempre), por isso os sinais sao generosos de proposito.
+
+	const PLAYER_SRC = /(^|\/)[\w.-]*(hls|dash|shaka|video|jwplayer|player|clappr|plyr|flv|mpegts)[\w.-]*\.js/i;
+	const SEL_VIDEO = "video, audio, .jwplayer, .video-js, video-js";
+
+	const videoSubs = [];
+	let videoSinalizado = false;
+
+	function sinalDeVideo() {
+		if (videoSinalizado) { return; }
+		videoSinalizado = true;
+		for (const fn of videoSubs.splice(0)) { try { fn(); } catch (e) {} }
+	}
+
+	function pareceScriptDePlayer(n) {
+		try {
+			if (!n || n.tagName !== "SCRIPT") { return false; }
+			const src = n.getAttribute("src");
+			return !!src && PLAYER_SRC.test(String(src).split("?")[0]);
+		} catch (e) { return false; }
+	}
+
+	function aoHaverVideo(fn) {
+		if (videoSinalizado) { try { fn(); } catch (e) {} return; }
+		videoSubs.push(fn);
+		if (videoSubs.length > 1) { return; } // vigilancia montada na 1.a subscricao
+
+		try {
+			window.addEventListener("loadstart", (e) => {
+				if (e.target instanceof HTMLMediaElement) { sinalDeVideo(); }
+			}, true);
+		} catch (e) {}
+
+		onDomChange((muts) => {
+			if (videoSinalizado) { return; }
+			for (const m of muts) {
+				for (const n of m.addedNodes) {
+					if (!n || n.nodeType !== 1) { continue; }
+					if (pareceScriptDePlayer(n)) { return sinalDeVideo(); }
+					try {
+						if (n.matches?.(SEL_VIDEO) || n.querySelector?.(SEL_VIDEO)) { return sinalDeVideo(); }
+					} catch (e) {}
+				}
+			}
+		});
+
+		const olhar = () => {
+			try {
+				if (document.querySelector(SEL_VIDEO)) { return sinalDeVideo(); }
+				for (const s of document.querySelectorAll("script[src]")) {
+					if (pareceScriptDePlayer(s)) { return sinalDeVideo(); }
+				}
+			} catch (e) {}
+		};
+		olhar();
+		onReady(olhar);
 	}
 
 	// --- VIGIA DE GLOBAIS (sem criar propriedades fantasma) --------------
@@ -1620,10 +1693,15 @@
 	hlsHook();
 	dashHook();
 	shakaHook();
-	mpdRewriteHook();
-	m3u8RewriteHook();
-	qualityListHook();
-	vimeoManifestHook();
+	// Estes quatro substituem APIs nativas do browser. So entram em accao
+	// quando houver sinal de video: numa pagina sem video nenhum — um iframe
+	// de um widget de verificacao, por exemplo — nao se toca em coisa nenhuma.
+	aoHaverVideo(() => {
+		try { mpdRewriteHook(); } catch (e) {}
+		try { m3u8RewriteHook(); } catch (e) {}
+		try { qualityListHook(); } catch (e) {}
+		try { vimeoManifestHook(); } catch (e) {}
+	});
 
 	// 5) Adaptadores de runtime
 	if (sync) {

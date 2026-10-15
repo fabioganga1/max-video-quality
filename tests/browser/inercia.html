@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8">
+<title>Inércia: página sem vídeo</title>
+<script src="/mvq.js"></script>
+<script src="/medir.js"></script>
+</head>
+<body style="font:14px/1.6 system-ui;max-width:780px;margin:2rem auto;padding:0 1rem">
+<h1>Inércia numa página sem vídeo</h1>
+<p>Topo sem vídeo nenhum, mais um iframe de terceiros a fazer de widget de verificação.
+O userscript é injectado nos dois, como o Tampermonkey faz
+(<code>@match *://*/*</code> sem <code>@noframes</code>). Nenhuma API nativa pode ficar
+alterada em nenhum deles.</p>
+<iframe src="/inercia-frame" style="width:100%;height:90px;border:1px solid #ccc"></iframe>
+<div id="out">a medir…</div>
+<script>
+const d = { topo: null, iframe: null };
+addEventListener("message", (e) => { if (e.data && e.data.maxqDiag) { d.iframe = e.data.maxqDiag; fim(); } });
+function fim() {
+	// remedir o topo tarde: o sinal de vídeo podia ter chegado entretanto
+	d.topo = { frame: "topo", adulterados: window.__medir() };
+	if (!d.iframe) { return; }
+	const falhas = d.topo.adulterados.length + d.iframe.adulterados.length;
+	document.getElementById("out").innerHTML =
+		"<h2>" + (falhas ? falhas + " API(s) ADULTERADA(S)" : "nenhuma API nativa tocada") + "</h2>" +
+		["topo", "iframe"].map((k) => "<p><strong>" + k + ":</strong> " +
+			(d[k].adulterados.length ? "<span style='color:#c00'>" + d[k].adulterados.join(", ") + "</span>"
+			: "<span style='color:#0a0'>intacto</span>") + "</p>").join("");
+	window.__resultado = { falhas, topo: d.topo.adulterados, iframe: d.iframe.adulterados };
+}
+setTimeout(fim, 2500);
+</script>
+</body></html>
