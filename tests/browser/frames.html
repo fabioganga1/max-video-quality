@@ -1,0 +1,60 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8">
+<title>Iframes de outra origem</title>
+<!-- apanhar tudo o que rebentar, incluindo o que vier dos hooks do script -->
+<script>
+window.__erros = [];
+addEventListener("error", (e) => { window.__erros.push(String(e.message || e.error)); });
+</script>
+<script src="/mvq.js"></script>
+<script>
+var flashvars_445566 = {
+	mediaPriority: "hls",
+	mediaDefinitions: [
+		{ height: 1080, defaultQuality: false, format: "hls", quality: "1080", videoUrl: "/media/1080/master.m3u8?" },
+		{ height: 240,  defaultQuality: false, format: "hls", quality: "240",  videoUrl: "/media/240/master.m3u8?" },
+		{ height: 480,  defaultQuality: false, format: "hls", quality: "480",  videoUrl: "/media/480/master.m3u8?" },
+		{ height: 720,  defaultQuality: true,  format: "hls", quality: "720",  videoUrl: "/media/720/master.m3u8?" }
+	]
+};
+</script>
+</head>
+<body style="font:14px/1.6 system-ui;max-width:780px;margin:2rem auto;padding:0 1rem">
+<h1>Página com um iframe de outra origem</h1>
+<p>Reproduz o erro <code>Failed to read a named property 'nodeType' from 'Window'</code>:
+os iframes aparecem em <code>Object.keys(window)</code> como "0", "1"… e quase tudo o que
+se lê numa janela de outra origem lança <code>SecurityError</code>.</p>
+<iframe id="xo" style="width:100%;height:70px;border:1px solid #ccc"></iframe>
+<div id="out">a correr…</div>
+<script>
+// a outra origem: localhost <-> 127.0.0.1, mesma porta
+const outra = location.protocol + "//" +
+	(location.hostname === "localhost" ? "127.0.0.1" : "localhost") + ":" + location.port + "/inercia-frame";
+const fr = document.getElementById("xo");
+fr.onload = () => {
+	const info = { chaves: Object.keys(window).slice(0, 3) };
+	try { void window[0].nodeType; info.outraOrigem = false; } catch (e) { info.outraOrigem = true; }
+	// só agora chega o leitor, como na vida real: <video> + bundle externo
+	document.body.appendChild(document.createElement("video"));
+	const s = document.createElement("script");
+	s.src = "/hls.min.js";
+	s.onload = () => setTimeout(() => fim(info), 400);
+	document.body.appendChild(s);
+};
+fr.src = outra;
+
+function fim(info) {
+	const marcada = window.flashvars_445566.mediaDefinitions.find((d) => d.defaultQuality === true);
+	const erros = window.__erros.filter((m) => /nodeType|SecurityError|Blocked a frame/i.test(m));
+	window.__resultado = {
+		primeirasChaves: info.chaves,
+		iframeDeOutraOrigem: info.outraOrigem,
+		errosDoScript: erros,
+		qualidadeMarcada: marcada ? marcada.height : null
+	};
+	const ok = !erros.length && marcada && marcada.height === 1080;
+	document.getElementById("out").innerHTML =
+		"<h2 style='color:" + (ok ? "#0a0" : "#c00") + "'>" + (ok ? "tudo a passar" : "FALHA") + "</h2>" +
+		"<pre>" + JSON.stringify(window.__resultado, null, 2).replace(/</g, "&lt;") + "</pre>";
+}
+</script>
+</body></html>

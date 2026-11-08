@@ -54,7 +54,8 @@ const ficheiros = {
 	"/medir.js": path.join(AQUI, "medir.js"),
 	"/": path.join(AQUI, "index.html"),
 	"/inercia": path.join(AQUI, "inercia.html"),
-	"/inercia-frame": path.join(AQUI, "inercia-frame.html")
+	"/inercia-frame": path.join(AQUI, "inercia-frame.html"),
+	"/frames": path.join(AQUI, "frames.html")
 };
 
 http.createServer((req, res) => {
@@ -68,4 +69,4 @@ http.createServer((req, res) => {
 		res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "text/plain" });
 		res.end(b);
 	});
-}).listen(8787, () => console.log("abrir http://localhost:8787  (e /inercia)"));
+}).listen(8787, () => console.log("abrir http://localhost:8787  (e /inercia, /frames)"));

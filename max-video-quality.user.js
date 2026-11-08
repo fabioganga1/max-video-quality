@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          Max Video Quality
 // @namespace     https://github.com/fabioganga1
-// @version       2.9.0
+// @version       2.9.1
 // @icon          data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%96%B6%EF%B8%8F%3C/text%3E%3C/svg%3E
 // @description   Força automaticamente a melhor qualidade disponível em vídeos na web
 // @author        fabioganga1
@@ -1506,13 +1506,23 @@
 			const orc = { n: 6000 };
 			for (const k of ks) {
 				if (orc.n <= 0) { break; }
-				let v;
-				try { v = W[k]; } catch (e) { continue; }
-				if (!v || typeof v !== "object") { continue; }
-				// nunca entrar em nós do DOM nem noutras janelas
-				if (v === W || v === W.document || typeof v.nodeType === "number") { continue; }
-				if (v.window === v || typeof v.postMessage === "function") { continue; }
-				try { if (qlScan(v, orc)) { parar(); return; } } catch (e) {}
+				// "0", "1"… são os iframes da página. Se forem de OUTRA origem, ler-lhes
+				// quase qualquer propriedade lança SecurityError — e como os índices
+				// vêm sempre primeiro em Object.keys, bastava um iframe de anúncio para
+				// o varrimento rebentar logo na primeira chave, em todas as passagens.
+				// Lá dentro não há nada que nos interesse: salta-se sem lhes tocar.
+				if (/^\d+$/.test(k)) { continue; }
+				// tudo o resto dentro de try: um global do próprio site também pode ser
+				// outra janela (window.opener, um contentWindow guardado numa variável)
+				try {
+					const v = W[k];
+					if (!v || typeof v !== "object") { continue; }
+					// nunca entrar noutras janelas nem em nós do DOM. A ORDEM conta: numa
+					// janela de outra origem só .window e .postMessage se deixam ler
+					if (v === W || v.window === v || typeof v.postMessage === "function") { continue; }
+					if (v === W.document || typeof v.nodeType === "number") { continue; }
+					if (qlScan(v, orc)) { parar(); return; }
+				} catch (e) {}
 			}
 		};
 		const parar = () => {
