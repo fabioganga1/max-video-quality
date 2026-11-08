@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          Max Video Quality
 // @namespace     https://github.com/fabioganga1
-// @version       2.9.1
+// @version       2.9.2
 // @icon          data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%96%B6%EF%B8%8F%3C/text%3E%3C/svg%3E
 // @description   Força automaticamente a melhor qualidade disponível em vídeos na web
 // @author        fabioganga1
@@ -1613,6 +1613,14 @@
 
 	function registarMenu() {
 		if (typeof GM_registerMenuCommand !== "function") { return; }
+		// Só no frame de topo. O script corre em todos os frames, e cada iframe de
+		// anúncio registaria o seu próprio menu: entradas duplicadas no ícone do
+		// Tampermonkey, e as que vinham de um iframe desativavam o domínio DESSE
+		// iframe em vez do site que o utilizador está a ver. Na dúvida — sem
+		// conseguir sequer perguntar quem é o topo — não se regista nada.
+		let topo = false;
+		try { topo = (W.top === W); } catch (e) {}
+		if (!topo) { return; }
 		const recarrega = () => { try { location.reload(); } catch (e) {} };
 		try {
 			if (estaDesativado()) {
