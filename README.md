@@ -183,13 +183,17 @@ Desliga-se em `autoDisable`. A lista de domínios onde o script já não atua fi
 
 ### Menu do Tampermonkey
 
-No ícone do Tampermonkey, com a página aberta:
+No ícone do Tampermonkey, com a página aberta, aparece um único comando:
 
 | Comando | O que faz |
 |---|---|
 | ⛔ **Desativar neste site** | O script deixa de instalar seja o que for neste domínio |
-| ✅ **Reativar neste site** | Volta a atuar aqui |
-| 🔊 **Ligar mensagens na consola** | O mesmo que pôr `debug` a `true` |
+| ✅ **Reativar neste site** | Aparece no lugar do anterior num site desativado: volta a atuar aqui |
+
+É mesmo um comando só, de propósito. O Tampermonkey 5.5.1, quando refaz o menu do botão
+direito, cria a entrada do script uma vez por cada comando — com dois, o segundo falhava
+com `Cannot create item with duplicate id …` e o erro ficava em `chrome://extensions`.
+As mensagens na consola ligam-se pondo `debug` a `true` no separador **Armazenamento**.
 
 ### Leitores dentro de web components
 

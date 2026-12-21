@@ -24,10 +24,16 @@ function menu(emTopo) {
 	return registados;
 }
 
+// E tem de ser UM comando so. O Tampermonkey 5.5.1, quando refaz o menu do
+// botao direito do zero, cria a entrada do script uma vez por cada comando:
+// com dois comandos, a segunda falha com "Cannot create item with duplicate
+// id <uuid do script>" e o erro fica em chrome://extensions. Com um, nunca.
+
 grupo("Menu do gestor");
 {
 	const topo = menu(true);
-	ok(topo.length === 2, "no frame de topo regista as duas entradas (" + topo.length + ")");
+	ok(topo.length === 1, "no frame de topo regista um unico comando (" + topo.length + ")");
+	ok(topo[0] === "⛔ Desativar neste site", "e esse comando e o de desativar o site");
 	ok(menu(false).length === 0, "dentro de um iframe nao regista nada");
 }
 

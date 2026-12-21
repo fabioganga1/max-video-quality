@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          Max Video Quality
 // @namespace     https://github.com/fabioganga1
-// @version       2.9.2
+// @version       2.9.3
 // @icon          data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%96%B6%EF%B8%8F%3C/text%3E%3C/svg%3E
 // @description   Força automaticamente a melhor qualidade disponível em vídeos na web
 // @author        fabioganga1
@@ -1621,6 +1621,12 @@
 		let topo = false;
 		try { topo = (W.top === W); } catch (e) {}
 		if (!topo) { return; }
+		// E regista-se UM comando só. O Tampermonkey 5.5.1, quando refaz o menu do
+		// botão direito do zero (por exemplo ao vir de um separador sem scripts),
+		// cria a entrada do script uma vez por cada comando: com dois comandos a
+		// segunda falha com "Cannot create item with duplicate id <uuid>" e o erro
+		// fica em chrome://extensions. As mensagens na consola ligam-se pondo
+		// `debug` a true no separador Armazenamento.
 		const recarrega = () => { try { location.reload(); } catch (e) {} };
 		try {
 			if (estaDesativado()) {
@@ -1632,11 +1638,6 @@
 					if (desativarSite("desativado pelo utilizador")) { recarrega(); }
 				});
 			}
-			GM_registerMenuCommand(
-				(settings.debug ? "🔇 Desligar" : "🔊 Ligar") + " mensagens na consola",
-				() => {
-					try { GM_setValue("debug", !settings.debug); recarrega(); } catch (e) {}
-				});
 		} catch (e) {}
 	}
 
